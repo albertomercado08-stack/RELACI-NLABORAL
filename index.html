@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNANDES - Relación Laboral Ampliada</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --accent-blue: #3b82f6;
+            --accent-emerald: #10b981;
+            --accent-gold: #fbbf24;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s ease-in-out, transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform: translateY(20px) scale(0.98);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto; 
+            overflow-x: hidden;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            z-index: 10;
+        }
+
+        .nav-btn {
+            position: fixed;
+            bottom: 2rem;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .nav-btn:hover {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        #prevBtn { left: 2rem; }
+        #nextBtn { right: 2rem; }
+        #slideIndicator {
+            position: fixed;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .dot.active { background: white; transform: scale(1.2); }
+
+        .accordion-container {
+            display: flex;
+            width: 100%;
+            height: 75vh;
+            gap: 0.5rem;
+        }
+        .acc-panel {
+            flex: 1;
+            border-radius: 1rem;
+            background-color: #1e293b;
+            transition: flex 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .acc-panel:hover { flex: 3; }
+        .acc-header {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            transition: all 0.3s;
+        }
+        .acc-panel:hover .acc-header {
+            height: auto;
+            align-items: flex-start;
+            background: rgba(0,0,0,0.2);
+        }
+        .acc-body {
+            padding: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s;
+            display: none;
+            overflow-y: auto;
+        }
+        .acc-panel:hover .acc-body {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+            white-space: nowrap;
+        }
+        .acc-panel:hover .vertical-text {
+            writing-mode: horizontal-tb;
+            transform: none;
+            white-space: normal;
+        }
+
+        .flow-container {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 2rem;
+            position: relative;
+        }
+        .flow-node {
+            background: #1e293b;
+            border: 2px solid;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 380px;
+            position: relative;
+            z-index: 2;
+        }
+        .flow-container::before {
+            content: '';
+            position: absolute;
+            top: 2rem; 
+            left: 190px; 
+            right: 190px; 
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide active">
+        <div class="absolute inset-0 bg-gradient-to-br from-slate-900 via-gray-900 to-black z-0">
+            <div class="absolute inset-0 opacity-10" style="background-image: linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px); background-size: 50px 50px;"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-900/20 rounded-full blur-[100px]"></div>
+        </div>
+
+        <div class="relative z-10 flex flex-col items-center justify-center h-full text-center px-6">
+            <h2 class="text-2xl tracking-[0.6em] text-blue-400 font-medium uppercase mb-12">UNANDES</h2>
+            
+            <div class="relative py-10 px-16 border-y border-white/20 backdrop-blur-sm bg-white/5 rounded-3xl shadow-2xl mb-12 flex flex-col items-center">
+                <!-- Balanza centrada perfectamente sobre el título -->
+                <i class="fas fa-balance-scale text-5xl text-blue-300/80 mb-6 drop-shadow-md"></i>
+                <h1 class="text-6xl md:text-8xl font-bold text-white serif-font drop-shadow-lg leading-tight">
+                    RELACIÓN<br><span class="text-blue-400">LABORAL</span>
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-4 bg-slate-800/80 px-8 py-3 rounded-full border border-slate-700">
+                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                    <i class="fas fa-user-tie text-white"></i>
+                </div>
+                <p class="text-xl text-slate-200 font-light">
+                    M.Sc. Alberto Mercado Carrasco
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide bg-slate-900 p-10 md:p-20 flex flex-col justify-center">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
+            
+            <div class="flex flex-col gap-6">
+                <div class="inline-block bg-blue-500/20 border border-blue-500/50 text-blue-300 px-4 py-1 rounded-full text-sm font-semibold w-max mb-2">
+                    Introducción a la Unidad V
+                </div>
+                <h2 class="text-4xl font-bold serif-font text-white leading-tight">
+                    El eje de todo el <br>Derecho del Trabajo
+                </h2>
+                <div class="bg-slate-800 p-6 rounded-2xl border-l-4 border-blue-500 shadow-xl overflow-y-auto max-h-[40vh]">
+                    <p class="text-slate-300 leading-relaxed text-sm mb-4">
+                        Sin relación laboral, no se aplica ninguna norma. No hay salario mínimo, vacaciones, ni indemnización. Todo empieza determinando si hay o no hay relación, una cuestión altamente litigiosa en Bolivia.
+                    </p>
+                    <p class="text-slate-300 leading-relaxed text-sm">
+                        Estudiaremos también el <strong>contrato de trabajo</strong>, instrumento jurídico que la formaliza pero que <strong>no la crea</strong>. La relación existe desde la prestación del servicio. Esa asimetría entre el hecho y el documento exige estudiarlos conectados pero no idénticos.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-6 relative">
+                <div class="absolute -top-10 -right-10 text-9xl text-slate-800/50 serif-font font-black z-0">V.1</div>
+                
+                <div class="relative z-10 bg-gradient-to-br from-emerald-900/50 to-slate-800 p-8 rounded-3xl border border-emerald-500/30 shadow-2xl">
+                    <h3 class="text-2xl font-bold text-emerald-400 serif-font mb-4 flex items-center gap-3">
+                        <i class="fas fa-link"></i> V.1. Concepto de relación laboral
+                    </h3>
+                    <p class="text-slate-200 mb-4 text-sm font-light">
+                        Vínculo jurídico entre quien presta un servicio personal subordinado y quien recibe el beneficio a cambio de remuneración.
+                    </p>
+                    
+                    <div class="space-y-3">
+                        <div class="bg-slate-900/60 p-3 rounded-xl border-l-2 border-amber-500">
+                            <h4 class="text-white font-semibold text-sm mb-1"><i class="fas fa-gavel text-amber-500 mr-2"></i>Teoría Relacionista (Mario de la Cueva)</h4>
+                            <p class="text-xs text-slate-400">La relación nace del <strong>hecho de trabajar</strong>, no del documento. El hecho genera el derecho. <em>(Art. 3 D.S. 28699)</em>.</p>
+                        </div>
+                        <div class="bg-slate-900/60 p-3 rounded-xl border-l-2 border-emerald-400">
+                            <h4 class="text-white font-semibold text-sm mb-1"><i class="fas fa-book text-emerald-400 mr-2"></i>A.S. N° 96/2020 y N° 221/2008</h4>
+                            <p class="text-xs text-slate-400">"La naturaleza jurídica no la definen las partes, sino los hechos reales". <strong>Aplicación:</strong> Incluso si se emiten <em>facturas fiscales</em>, prima la realidad del servicio.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide bg-slate-950 p-10 flex flex-col justify-center items-center">
+        <div class="text-center mb-10 max-w-4xl">
+            <h2 class="text-4xl font-bold serif-font text-white mb-2">V.2. Elementos constitutivos</h2>
+            <p class="text-slate-400 text-sm">
+                Deben concurrir simultáneamente estas tres características esenciales (Art. 2 D.S. N° 28699).
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl w-full">
+            
+            <div class="bg-slate-800 border-t-4 border-amber-500 rounded-xl p-6 shadow-lg relative overflow-hidden flex flex-col">
+                <i class="fas fa-user-check text-4xl text-amber-500 mb-4"></i>
+                <h3 class="text-xl font-bold text-amber-400 mb-2 font-serif">V.2.1. Prestación personal</h3>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4 flex-grow">
+                    Servicio directo, sin enviar reemplazantes. Se contrata por cualidades propias (Art. 7 LGT).
+                </p>
+                <div class="bg-amber-900/30 text-amber-200 text-xs p-3 rounded mt-auto border border-amber-500/20">
+                    <strong>A.S. N° 0094/2023:</strong> La exclusividad no es requisito. Un bufete de abogados negó la relación por falta de exclusividad, argumento rechazado por el TSJ.
+                </div>
+            </div>
+
+            <div class="bg-slate-800 border-t-4 border-rose-500 rounded-xl p-6 shadow-lg relative overflow-hidden flex flex-col">
+                <i class="fas fa-sitemap text-4xl text-rose-500 mb-4"></i>
+                <h3 class="text-xl font-bold text-rose-400 mb-2 font-serif">V.2.2. Subordinación</h3>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4 flex-grow">
+                    El elemento distintivo principal. Poder de dirección: dar órdenes, fijar horarios, lugar, y sancionar.
+                </p>
+                <div class="bg-rose-900/30 text-rose-200 text-xs p-3 rounded mt-auto border border-rose-500/20">
+                    <strong>A.S. N° 0166/2022 (FABES S.A.):</strong> Define la subordinación como un poder jurídico de mando detentado por el empleador frente al civil.
+                </div>
+            </div>
+
+            <div class="bg-slate-800 border-t-4 border-blue-500 rounded-xl p-6 shadow-lg relative overflow-hidden flex flex-col">
+                <i class="fas fa-coins text-4xl text-blue-500 mb-4"></i>
+                <h3 class="text-xl font-bold text-blue-400 mb-2 font-serif">V.2.3. Remuneración</h3>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4 flex-grow">
+                    Contraprestación económica. Todo pago pactado es salario, sin importar el nombre encubierto (ej. "viáticos" fijos).
+                </p>
+                <div class="bg-blue-900/30 text-blue-200 text-xs p-3 rounded mt-auto border border-blue-500/20">
+                    <strong>Salario vs. Ganancia:</strong> El dependiente recibe remuneración (sin riesgo); el autónomo obtiene ganancia (asume el riesgo comercial).
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide p-8 flex flex-col" style="background: #020617;">
+        <div class="mb-4 text-center">
+            <h2 class="text-3xl font-bold serif-font text-white">V.3. Tipos de subordinación</h2>
+            <p class="text-slate-400 text-sm">Pase el cursor sobre cada panel para expandir la información doctrinal y jurisprudencial.</p>
+        </div>
+
+        <div class="accordion-container flex-grow">
+            
+            <div class="acc-panel border-indigo-500/50">
+                <div class="acc-header">
+                    <i class="fas fa-gavel text-4xl text-indigo-400 mb-4"></i>
+                    <h3 class="text-xl font-bold text-white vertical-text md:text-2xl">V.3.1. Jurídica</h3>
+                </div>
+                <div class="acc-body border-t border-indigo-500/30 flex flex-col h-full">
+                    <p class="text-indigo-100 mb-2 text-sm font-semibold">La que define la relación laboral.</p>
+                    <p class="text-xs text-slate-300 mb-3">Deber de acatar directrices sobre cómo, cuándo y dónde. Su límite es no violar la dignidad (acoso laboral).</p>
+                    <div class="bg-black/30 p-3 rounded text-xs mt-auto">
+                        <strong class="text-indigo-300">A.S. 0283/2023:</strong> Abogado contratado como "consultor" externo. Al demostrarse asistencia diaria a oficina, horarios e instrucciones directas del gerente, se configuró relación encubierta.
+                    </div>
+                </div>
+            </div>
+
+            <div class="acc-panel border-cyan-500/50">
+                <div class="acc-header">
+                    <i class="fas fa-cogs text-4xl text-cyan-400 mb-4"></i>
+                    <h3 class="text-xl font-bold text-white vertical-text md:text-2xl">V.3.2. Técnica</h3>
+                </div>
+                <div class="acc-body border-t border-cyan-500/30 flex flex-col h-full">
+                    <p class="text-cyan-100 mb-2 text-sm font-semibold">Dirección sobre el modo y estándares.</p>
+                    <p class="text-xs text-slate-300 mb-3">Atenuada en profesionales, pero existente. El empleador controla el *proceso*, no solo el resultado final.</p>
+                    <div class="bg-black/30 p-3 rounded text-xs mt-auto">
+                        <strong class="text-cyan-300">Ejemplo práctico:</strong> Odontólogo en clínica privada que usa equipos de la clínica, atiende pacientes asignados, sigue protocolos y cobra porcentajes. Es dependiente, no socio.
+                    </div>
+                </div>
+            </div>
+
+            <div class="acc-panel border-teal-500/50">
+                <div class="acc-header">
+                    <i class="fas fa-wallet text-4xl text-teal-400 mb-4"></i>
+                    <h3 class="text-xl font-bold text-white vertical-text md:text-2xl">V.3.3. Económica</h3>
+                </div>
+                <div class="acc-body border-t border-teal-500/30 flex flex-col h-full">
+                    <p class="text-teal-100 mb-2 text-sm font-semibold">Dependencia del salario para subsistir.</p>
+                    <p class="text-xs text-slate-300 mb-3">Indicador relevante si proviene de un solo empleador sin otras actividades independientes.</p>
+                    <div class="bg-black/30 p-3 rounded text-xs mt-auto">
+                        <strong class="text-teal-300">Ejemplo práctico:</strong> Repartidor de distribuidora de alimentos que sale en vehículo de la empresa, sigue ruta fijada y vive de esas comisiones exclusivas.
+                    </div>
+                </div>
+            </div>
+
+            <div class="acc-panel border-rose-500/50">
+                <div class="acc-header">
+                    <i class="fas fa-clipboard-check text-4xl text-rose-400 mb-4"></i>
+                    <h3 class="text-xl font-bold text-white vertical-text md:text-2xl">V.3.4. Disciplinaria</h3>
+                </div>
+                <div class="acc-body border-t border-rose-500/30 flex flex-col h-full">
+                    <p class="text-rose-100 mb-2 text-sm font-semibold">Poder exclusivo para sancionar (Art. 16).</p>
+                    <p class="text-xs text-slate-300 mb-3">Amonestaciones, suspensiones o despido. En contratos civiles no hay sanción disciplinaria, solo recisión por incumplimiento.</p>
+                    <div class="bg-black/30 p-3 rounded text-xs mt-auto">
+                        <strong class="text-rose-300">Evidencia clave:</strong> Mensajes de WhatsApp del jefe reprendiendo atrasos, correos de justificación de ausencias o actas de llamadas de atención.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide p-10 bg-slate-900 flex flex-col justify-center items-center">
+        <div class="flex flex-col lg:flex-row gap-8 w-full max-w-7xl">
+            
+            <div class="flex-1 bg-slate-800 rounded-2xl p-8 border border-slate-600 shadow-2xl flex flex-col">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="p-3 bg-purple-500/20 rounded-lg text-purple-400"><i class="fas fa-not-equal text-2xl"></i></div>
+                    <h3 class="text-2xl font-bold text-white serif-font">V.4. Laboral vs Civil</h3>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-900 p-4 rounded-xl border-l-4 border-emerald-500">
+                        <h4 class="text-emerald-400 font-bold text-sm mb-2">Relación Laboral</h4>
+                        <ul class="text-xs text-slate-300 space-y-1 list-disc pl-4">
+                            <li>Mínimos irrenunciables.</li>
+                            <li>Subordinación y horario.</li>
+                            <li>Poder disciplinario.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border-l-4 border-gray-500">
+                        <h4 class="text-gray-400 font-bold text-sm mb-2">Prestación Civil</h4>
+                        <ul class="text-xs text-slate-300 space-y-1 list-disc pl-4">
+                            <li>Autonomía de voluntad.</li>
+                            <li>Igualdad jurídica (sin sanciones).</li>
+                            <li>Sujeción a un resultado.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-auto p-4 bg-purple-900/30 rounded border border-purple-500/30">
+                    <p class="text-xs text-purple-200">
+                        <strong>A.S. 0283/2023 (Asoc. Nac. de Suboficiales y Sargentos):</strong> La Ley impone límites de orden público. Si el trabajo contratado civilmente forma parte de las <em>funciones continuas propias del giro</em> (atender todos los asuntos jurídicos vs un caso externo puntual), es laboral.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-gradient-to-br from-rose-900/40 to-slate-900 rounded-2xl p-8 border border-rose-500/30 shadow-2xl flex flex-col">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="p-3 bg-rose-500/20 rounded-lg text-rose-400"><i class="fas fa-user-secret text-2xl"></i></div>
+                    <h3 class="text-2xl font-bold text-white serif-font">V.5. Fraude laboral</h3>
+                </div>
+                <p class="text-sm text-slate-300 mb-4">
+                    Disfrazar la realidad. El D.S. 28699 reconoce que se han usado "maneras camufladas" sistemáticamente.
+                </p>
+                <div class="space-y-3 flex-grow">
+                    <div class="flex items-start gap-3 bg-slate-900/50 p-3 rounded-lg">
+                        <i class="fas fa-ban text-rose-500 mt-1"></i>
+                        <p class="text-xs text-slate-300"><strong>D.S. N° 521:</strong> Prohíbe fraude por subcontratación, tercerización irreal o división artificial del salario.</p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-slate-900/50 p-3 rounded-lg">
+                        <i class="fas fa-laptop text-amber-500 mt-1"></i>
+                        <p class="text-xs text-slate-300"><strong>Ejemplo "Freelancer":</strong> 10 Community Managers contratados civilmente, pero en oficina, con horarios y computadoras de la empresa. Primacía de la realidad.</p>
+                    </div>
+                </div>
+                <div class="mt-auto p-3 bg-rose-900/30 rounded border border-rose-500/30">
+                    <p class="text-xs text-rose-200"><strong>Sanción:</strong> Pago retroactivo de TODOS los beneficios sociales + multa del 30%.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide bg-slate-950 p-10 flex flex-col justify-center">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 max-w-6xl mx-auto w-full">
+            
+            <div class="flex flex-col">
+                <div class="bg-blue-600 rounded-t-2xl p-6 text-white shadow-lg z-10">
+                    <i class="fas fa-shield-alt text-4xl mb-3 text-blue-300"></i>
+                    <h3 class="text-2xl font-bold serif-font">V.6. Presunción de laboralidad</h3>
+                </div>
+                <div class="bg-slate-800 rounded-b-2xl p-6 border-x border-b border-slate-700 flex-grow -mt-2">
+                    <p class="text-slate-300 text-sm mb-4 mt-2">
+                        Toda persona que preste servicios con características laborales se presume protegida por la LGT (Art. 3 D.S. 28699).
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="bg-slate-900/50 p-3 rounded border-l-2 border-blue-400">
+                            <span class="text-sm text-white font-semibold block mb-1">A.S. N° 0095/2023 (Inversión de prueba)</span>
+                            <span class="text-xs text-slate-400">Justifica la carga probatoria del empleador debido a que los documentos de la relación quedan en sus manos, evitando atropellos por indefensión.</span>
+                        </li>
+                        <li class="bg-slate-900/50 p-3 rounded border-l-2 border-blue-400">
+                            <span class="text-sm text-white font-semibold block mb-1">SCP 1834/2012</span>
+                            <span class="text-xs text-slate-400">A falta de escrito, se presume contrato indefinido.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="flex flex-col">
+                <div class="bg-emerald-700 rounded-t-2xl p-6 text-white shadow-lg z-10">
+                    <i class="fas fa-file-signature text-4xl mb-3 text-emerald-300"></i>
+                    <h3 class="text-2xl font-bold serif-font">V.7. Concepto y función del contrato</h3>
+                </div>
+                <div class="bg-slate-800 rounded-b-2xl p-6 border-x border-b border-slate-700 flex-grow -mt-2">
+                    <p class="text-slate-300 text-sm mb-4 mt-2">
+                        Acuerdo (Art. 5 LGT) que <strong>formaliza pero no crea</strong> la relación. Su función es probatoria y regulatoria de los mínimos legales.
+                    </p>
+                    <div class="bg-slate-900 p-4 rounded-lg">
+                        <p class="text-xs text-emerald-400 uppercase tracking-wider mb-2 font-bold">G. Cabanellas - 3 Diferencias Civiles:</p>
+                        <ol class="list-decimal pl-5 text-sm text-slate-300 space-y-2">
+                            <li><strong>Limitación voluntaria:</strong> Pactos solo válidos sobre mínimos legales.</li>
+                            <li><strong>Presunción de desigualdad:</strong> El trabajador es la parte débil.</li>
+                            <li><strong>Intervención Estatal:</strong> Ministerio de Trabajo (Refrendado).</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide bg-[#0f172a] p-8 overflow-y-auto">
+        <h2 class="text-3xl font-bold serif-font text-white mb-6 text-center w-full border-b border-slate-700 pb-4">Forma y Modalidades del Vínculo</h2>
+        
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6">
+            
+            <div class="col-span-1 md:col-span-12 bg-indigo-900/30 border border-indigo-500 p-5 rounded-2xl flex flex-col md:flex-row items-center gap-6">
+                <div class="bg-indigo-600 p-4 rounded-full text-white"><i class="fas fa-comments text-2xl"></i></div>
+                <div>
+                    <h3 class="text-xl font-bold text-white serif-font mb-2">V.8. Contrato verbal y escrito</h3>
+                    <p class="text-sm text-indigo-100 leading-relaxed">
+                        Ambos válidos (Art. 6 LGT). La falta de escrito no priva derechos. Solo a plazo fijo, obra o aprendizaje exigen escritura.<br>
+                        <strong class="text-indigo-300">A.S. N° 0094/2023:</strong> Trabajador sin contrato validó su relación y condiciones presentando papeletas de pago con fechas de inicio, antigüedad y cargo frente a la negación del bufete.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-span-1 md:col-span-12 border-b border-slate-700 pb-1 mt-2">
+                <h3 class="text-2xl font-bold text-slate-200 serif-font">V.9. Modalidades del contrato de trabajo</h3>
+            </div>
+
+            <div class="col-span-1 md:col-span-6 lg:col-span-3 bg-slate-800 p-5 rounded-xl border-t-4 border-emerald-500 shadow-lg">
+                <h4 class="text-lg font-bold text-emerald-400 mb-2">V.9.1. Indefinido</h4>
+                <p class="text-xs text-slate-300">
+                    <strong>La regla general.</strong> Continuidad laboral (Art. 49 III CPE). Solo termina por causa legal. Incluye periodo de prueba inicial de 3 meses.
+                </p>
+            </div>
+
+            <div class="col-span-1 md:col-span-6 lg:col-span-3 bg-slate-800 p-5 rounded-xl border-t-4 border-amber-500 shadow-lg">
+                <h4 class="text-lg font-bold text-amber-400 mb-2">V.9.2. A plazo fijo</h4>
+                <p class="text-xs text-slate-300">
+                    Debe ser escrito. Máx 1 año, no más de 2 sucesivos. Tareas no propias del giro. <strong>SIN prueba.</strong> <br>
+                    <em class="text-amber-200 block mt-1">A.S. N° 146/2022: Reconducción tácita si hay renovación consecutiva para puesto permanente.</em>
+                </p>
+            </div>
+
+            <div class="col-span-1 md:col-span-6 lg:col-span-3 bg-slate-800 p-5 rounded-xl border-t-4 border-blue-500 shadow-lg">
+                <h4 class="text-lg font-bold text-blue-400 mb-2">V.9.3. Obra determinada</h4>
+                <p class="text-xs text-slate-300">
+                    Duración fijada por el cumplimiento del objeto (ej. construcción), no calendario. Debe estar claramente delimitado y ser genuino, no encubierto.
+                </p>
+            </div>
+
+            <div class="col-span-1 md:col-span-6 lg:col-span-3 bg-slate-800 p-5 rounded-xl border-t-4 border-rose-500 shadow-lg">
+                <h4 class="text-lg font-bold text-rose-400 mb-2">V.9.4. Eventual/Temporada</h4>
+                <p class="text-xs text-slate-300">
+                    Necesidades estacionales (ej. Navidad o cosechas). Repetible anualmente, pero si encubre funciones permanentes, el juez lo declara indefinido.
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide p-10 bg-slate-900 flex flex-col justify-center items-center">
+        <h2 class="text-3xl font-bold serif-font text-white mb-12 text-center">Fase Final de la Contratación</h2>
+
+        <div class="flow-container flex-col md:flex-row items-stretch">
+            
+            <div class="flow-node border-sky-500 bg-slate-800 flex flex-col">
+                <div class="flex items-center gap-3 mb-4 border-b border-slate-700 pb-3">
+                    <i class="fas fa-hourglass-half text-sky-400 text-3xl"></i>
+                    <h3 class="text-xl font-bold text-white serif-font">V.10. Periodo de prueba</h3>
+                </div>
+                <ul class="text-xs text-slate-300 space-y-2 list-disc pl-4 flex-grow">
+                    <li>3 meses iniciales. <strong class="text-sky-300">Solo en indefinidos.</strong></li>
+                    <li>Permite cesar sin desahucio/indemnización.</li>
+                    <li>Derechos plenos (salud, fuero maternal sin restricciones temporales).</li>
+                    <li><strong>Ley 2 Nov 1944:</strong> Para indemnización/antigüedad, el cómputo de servicios inicia desde el día 1, no al cuarto mes.</li>
+                </ul>
+            </div>
+
+            <div class="hidden md:flex items-center justify-center w-12 z-10 text-slate-500">
+                <i class="fas fa-chevron-right text-2xl"></i>
+            </div>
+
+            <div class="flow-node border-emerald-500 bg-slate-800 flex flex-col">
+                <div class="flex items-center gap-3 mb-4 border-b border-slate-700 pb-3">
+                    <i class="fas fa-list-check text-emerald-400 text-3xl"></i>
+                    <h3 class="text-xl font-bold text-white serif-font">V.11. Contenido y registro</h3>
+                </div>
+                <div class="text-xs text-slate-300 space-y-3 flex-grow">
+                    <p>Falta de refrendado en Ministerio es infracción, pero no invalida la relación.</p>
+                    <div class="bg-emerald-900/20 p-3 rounded border border-emerald-500/30">
+                        <strong class="text-emerald-300 block mb-1">A.S. N° 0096/2023 (Cochabamba - Empresa BARTOS):</strong>
+                        Reitera nulidad de convenciones que burlen derechos (Art. 48 III CPE). Citando a M.A. Dick: <em>"El trabajador está imposibilitado jurídicamente de privarse de ventajas laborales".</em>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="slide p-6 bg-[#061c29] flex flex-col items-center justify-center">
+        <div class="bg-slate-900/80 border border-blue-500/30 p-8 md:p-12 rounded-3xl max-w-5xl w-full shadow-[0_0_50px_rgba(59,130,246,0.15)] backdrop-blur-md relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 text-[12rem] text-blue-500/5"><i class="fas fa-balance-scale-right"></i></div>
+
+            <h2 class="text-3xl md:text-4xl font-bold serif-font text-blue-400 border-b border-blue-900/50 pb-6 mb-8 flex items-center gap-4">
+                <i class="fas fa-lightbulb text-yellow-500"></i> Preguntas detonantes (Unidad V)
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 relative z-10">
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">1.</span>
+                    <p class="text-sm text-slate-200">Si un trabajador presta servicios a dos empleadores simultáneamente, ¿puede estar en relación laboral con ambos o la exclusividad es un requisito?</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">2.</span>
+                    <p class="text-sm text-slate-200">Contable contratado por contratos civiles 3 años consecutivos, cumpliendo horario fijo en la empresa. ¿Qué tipo de relación existe y por qué?</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">3.</span>
+                    <p class="text-sm text-slate-200">Si un contrato a plazo fijo vence y el trabajador sigue prestando servicios al día siguiente sin que nadie le diga nada, ¿qué ocurre jurídicamente?</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">4.</span>
+                    <p class="text-sm text-slate-200">¿Puede un empleador despedir a una trabajadora embarazada que está dentro de los tres meses de período de prueba?</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">5.</span>
+                    <p class="text-sm text-slate-200">Salario de Bs. 3000 + Bs. 2000 como "gastos de representación" sin exigir comprobantes. ¿Cuál es la base para beneficios sociales?</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-4 rounded-xl border-l-4 border-yellow-500 hover:bg-black/40 transition">
+                    <span class="text-blue-500 font-bold text-xl">6.</span>
+                    <p class="text-sm text-slate-200">Repartidor de alimentos en Cochabamba, usa vehículo de empresa, sigue ruta y cobra comisión. ¿Vendedor independiente o dependiente?</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="prevBtn" class="nav-btn" onclick="prevSlide()"><i class="fas fa-chevron-left"></i> Anterior</button>
+    <div id="slideIndicator"></div>
+    <button id="nextBtn" class="nav-btn" onclick="nextSlide()">Siguiente <i class="fas fa-chevron-right"></i></button>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const indicatorContainer = document.getElementById('slideIndicator');
+
+        slides.forEach((_, index) => {
+            const dot = document.createElement('div');
+            dot.classList.add('dot');
+            dot.onclick = () => goToSlide(index);
+            indicatorContainer.appendChild(dot);
+        });
+
+        const dots = document.querySelectorAll('.dot');
+
+        function updateState() {
+            slides.forEach((s, index) => {
+                if(index === currentSlide) {
+                    s.classList.add('active');
+                    dots[index].classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                    dots[index].classList.remove('active');
+                }
+            });
+            
+            document.getElementById('prevBtn').style.opacity = currentSlide === 0 ? '0.3' : '1';
+            document.getElementById('prevBtn').style.pointerEvents = currentSlide === 0 ? 'none' : 'auto';
+            
+            document.getElementById('nextBtn').style.opacity = currentSlide === slides.length - 1 ? '0.3' : '1';
+            document.getElementById('nextBtn').style.pointerEvents = currentSlide === slides.length - 1 ? 'none' : 'auto';
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateState();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateState();
+            }
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateState();
+        }
+
+        // Navegación por teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') {
+                e.preventDefault();
+                nextSlide();
+            }
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+
+        // Soporte Touch Swipe
+        let touchstartX = 0;
+        let touchendX = 0;
+        
+        document.addEventListener('touchstart', e => {
+            touchstartX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', e => {
+            touchendX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            if (touchendX < touchstartX - 50) nextSlide();
+            if (touchendX > touchstartX + 50) prevSlide();
+        }
+
+        updateState();
+    </script>
+</body>
+</html>
